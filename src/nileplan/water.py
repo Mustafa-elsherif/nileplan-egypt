@@ -3,6 +3,10 @@
 Reference evapotranspiration is the FAO-56 Penman-Monteith equation, worked out each day from
 NASA POWER's weather. A crop's own use is that number times a coefficient that follows the
 crop: open water at first in a rice field, then the plants.
+
+NASA's weather is made for squares of about 50 km that know nothing of irrigation. The instruments
+in the fields at Sakha stand in cooler, damper, calmer air, and give a reference 23% lower in the
+same months. FIELD is that ratio; `lab/sakha.py` works it out.
 """
 
 from __future__ import annotations
@@ -14,11 +18,21 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from numba import njit, prange
+
+from .grid import CELL, CRS, DELTA, Grid
+from .sky import DAYS, GREEN, PERIODS, start
 
 POWER = "https://power.larc.nasa.gov/api/temporal/daily/point"
 WANTED = ("T2M_MAX", "T2M_MIN", "RH2M", "WS2M", "ALLSKY_SFC_SW_DWN", "PS")
 LATS = (30.5, 31.0, 31.5)
 LONS = (30.0, 30.625, 31.25, 31.875, 32.5)
+FIELD = 0.77  # reference in the fields at Sakha over the reference from NASA's weather
+SOIL, FULL = 0.10, 0.65  # EVI2 of bare soil, and of plants that hide the ground
+POND = 1.05  # coefficient of shallow open water, FAO-56 table 12
+DAMP = 0.30  # of bare soil watered every week or two, FAO-56 figure 29
+RICE = 1.25  # of a closed rice field: lysimeters over station reference at Sakha, July to September
+OTHER = 1.20  # of a closed field of maize or cotton, FAO-56 table 12
 
 
 def reference(tmax, tmin, rh, wind, sun, pressure, lat, day, height=5.0):
@@ -110,3 +124,60 @@ def fetch(first: dt.date, last: dt.date, path: Path) -> Weather:
     lat = np.array(LATS)[None, :, None]
     et0 = reference(*table, lat, day[:, None, None])
     return Weather(first, et0)
+
+
+def by_period(weather: Weather, year: int, grid: Grid = DELTA) -> np.ndarray:
+    """What the reference field drinks in each period in each square kilometre, mm."""
+    from pyproj import Transformer
+
+    rows, cols = grid.cells
+    x, y = np.meshgrid(np.arange(cols) * CELL + CELL / 2, np.arange(rows) * CELL + CELL / 2)
+    lon, lat = Transformer.from_crs(CRS, 4326, always_xy=True).transform(*grid.centre(y, x))
+    daily = weather.at(lon, lat)
+    skip = (start(year) - weather.first).days
+    daily = daily[skip : skip + PERIODS * DAYS].reshape(PERIODS, DAYS, rows, cols)
+    return (FIELD * daily.sum(1)).astype(np.float32)
+
+
+@njit(parallel=True, cache=True)
+def _drunk(green, wet, kind, et0, first_row):
+    periods, height, width = green.shape
+    out = np.zeros((height, width), np.float32)
+    for r in prange(height):
+        g = np.zeros(periods, np.float32)
+        at = np.zeros(periods, np.int64)
+        for c in range(width):
+            if kind[r, c] == 0:
+                continue
+            n = 0
+            for k in range(periods):
+                if green[k, r, c] > 0:
+                    g[n] = (green[k, r, c] - 1) / 254 * GREEN[1] + GREEN[0]
+                    at[n] = k
+                    n += 1
+            if n < 5:
+                continue
+            curve = np.interp(np.arange(periods), at[:n], g[:n])
+            top = 8 + np.argmax(curve[8:28])
+            planted, dry = periods, periods
+            if kind[r, c] == 2:
+                planted = np.argmin(curve[:top])
+                dry = top
+                while dry < periods and curve[dry] > 0.6 * curve[top]:
+                    dry += 1
+                dry -= 2  # fields are drained about ten days before the harvest
+            full = RICE if kind[r, c] == 2 else OTHER
+            total = 0.0
+            cell_r, cell_c = (first_row + r) // CELL, c // CELL
+            for k in range(periods):
+                cover = min(max((curve[k] - SOIL) / (FULL - SOIL), 0), 1)
+                ground = POND if planted <= k < dry else DAMP
+                total += (cover * full + (1 - cover) * ground) * et0[k, cell_r, cell_c]
+            out[r, c] = total
+    return out
+
+
+def drunk(green, wet, kind, et0, first_row: int = 0) -> np.ndarray:
+    """What each square drank over the season, mm. `kind` is 2 for rice, 1 for another summer
+    crop, 0 for anything else; the rows may be a strip that begins at `first_row`."""
+    return _drunk(green, wet, kind, et0, first_row)

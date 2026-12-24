@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 STEP = 20  # metres
+CELL = 50  # squares along one side of a cell: results are only ever shown by the kilometre
 FEDDAN = 4200.83  # square metres
 CRS = "EPSG:32636"
 
@@ -27,6 +28,10 @@ class Grid:
     def centre(self, row: int, col: int) -> tuple[float, float]:
         """The middle of a square, in metres of the projection."""
         return self.left + (col + 0.5) * STEP, self.top - (row + 0.5) * STEP
+
+    @property
+    def cells(self) -> tuple[int, int]:
+        return self.height // CELL, self.width // CELL
 
     def overlap(self, left: float, top: float, right: float, bottom: float):
         """The part of this grid that a picture covers: (rows, columns) here, and the first row
