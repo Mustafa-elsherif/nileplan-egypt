@@ -100,13 +100,14 @@ def _ask(lat: float, lon: float, first: dt.date, last: dt.date) -> dict:
         return json.load(reply)["properties"]["parameter"]
 
 
-def fetch(first: dt.date, last: dt.date, path: Path) -> Weather:
-    """Daily weather at every point, kept in a file. A day NASA has not filled in is left out
-    by reading between its neighbours."""
+def fetch(first: dt.date, last: dt.date, path: Path, whole: bool = True) -> Weather:
+    """Daily weather at every point, kept in a file. A day NASA has not filled in is read between
+    its neighbours. NASA runs some days behind: unless `whole`, the season ends where it does."""
     path = Path(path)
     if not path.exists():
         days = [first + dt.timedelta(i) for i in range((last - first).days + 1)]
         table = np.full((len(WANTED), len(days), len(LATS), len(LONS)), np.nan)
+        ends = len(days)
         for a, lat in enumerate(LATS):
             for b, lon in enumerate(LONS):
                 got = _ask(lat, lon, first, last)
@@ -115,7 +116,10 @@ def fetch(first: dt.date, last: dt.date, path: Path) -> Weather:
                     v[v <= -900] = np.nan
                     ok = np.isfinite(v)
                     at = np.arange(len(v))
+                    ends = min(ends, int(at[ok].max()) + 1)
                     table[w, :, a, b] = np.interp(at, at[ok], v[ok])
+        if not whole:
+            table = table[:, :ends]
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, table=table.astype(np.float32), first=str(first))
     with np.load(path) as f:
@@ -126,14 +130,19 @@ def fetch(first: dt.date, last: dt.date, path: Path) -> Weather:
     return Weather(first, et0)
 
 
-def by_period(weather: Weather, year: int, grid: Grid = DELTA) -> np.ndarray:
-    """What the reference field drinks in each period in each square kilometre, mm."""
+def cell_places(grid: Grid = DELTA) -> tuple[np.ndarray, np.ndarray]:
+    """Longitude and latitude of the middle of each square kilometre."""
     from pyproj import Transformer
 
     rows, cols = grid.cells
     x, y = np.meshgrid(np.arange(cols) * CELL + CELL / 2, np.arange(rows) * CELL + CELL / 2)
-    lon, lat = Transformer.from_crs(CRS, 4326, always_xy=True).transform(*grid.centre(y, x))
-    daily = weather.at(lon, lat)
+    return Transformer.from_crs(CRS, 4326, always_xy=True).transform(*grid.centre(y, x))
+
+
+def by_period(weather: Weather, year: int, grid: Grid = DELTA) -> np.ndarray:
+    """What the reference field drinks in each period in each square kilometre, mm."""
+    rows, cols = grid.cells
+    daily = weather.at(*cell_places(grid))
     skip = (start(year) - weather.first).days
     daily = daily[skip : skip + PERIODS * DAYS].reshape(PERIODS, DAYS, rows, cols)
     return (FIELD * daily.sum(1)).astype(np.float32)
