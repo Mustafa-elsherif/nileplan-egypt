@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d262e">
+<meta name="description" content="Rice in Egypt's Nile Delta, measured from space: how much was grown, how much water it really used, and where next season's should go.">
+<title>نايل بلان: كم شرب الأرز؟</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#season"><span lang="ar">إلى خريطة الموسم</span><span lang="en">Skip to the season’s map</span></a>
+
+<div class="well" id="well">
+  <img src="images/well.webp" srcset="images/well-small.webp 640w, images/well.webp 1000w" sizes="(max-width: 60rem) 640px, 1000px" width="1000" height="2215" fetchpriority="high"
+    alt="The Nilometer of Roda Island seen from the bottom of its well: an eight-sided marble column cut with measuring marks rises to a painted dome">
+  <div class="water" aria-hidden="true"></div>
+  <ol class="marks" id="marks" aria-hidden="true"></ol>
+</div>
+
+<header class="lintel">
+  <a class="mark" href="#top"><span lang="ar">نايل بلان</span><span lang="en">NilePlan</span></a>
+  <nav>
+    <button id="lang" type="button">English</button>
+    <a href="https://github.com/Mustafa-elsherif/nileplan-egypt"><span lang="ar">الكود</span><span lang="en">Code</span></a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="surface">
+  <p class="carved" aria-hidden="true" dir="rtl">مقياس النيل ◆ الروضة ٨٦١ ◆ الدلتا ٢٠٢٦ ◆ الأرز والماء والملح ◆ مقياس النيل ◆ الروضة ٨٦١ ◆ الدلتا ٢٠٢٦</p>
+  <h1><span lang="ar">كم شرب الأرز؟</span><span lang="en">What did the rice drink?</span></h1>
+  <p class="lead"><span lang="ar">بُني عمود الروضة سنة ٨٦١ ليقيس ماء النيل قبل أن يصل إلى الحقول. هذه الصفحة تقيسه بعد أن يصل: كل خمسة أيام من صيف ٢٠٢٦، من الفضاء، حقلًا حقلًا في الدلتا كلها.</span><span lang="en">The column on Roda Island was built in 861 to measure the Nile before it reached the fields. This page measures it after: every five days of the summer of 2026, from space, across every field of the Delta.</span></p>
+  <dl class="three" id="three"></dl>
+</section>
+
+<section id="season" class="film" aria-labelledby="season-title">
+  <h2 id="season-title"><span lang="ar">الموسم، خمسة أيام في كل مرة</span><span lang="en">The season, five days at a time</span></h2>
+  <figure>
+    <div class="screen">
+      <img id="frame" src="season/06.webp" width="1000" height="648" alt="The Nile Delta from above: standing water in blue, plants in green, bare soil and villages in sand">
+      <p class="date" id="date" aria-live="off"></p>
+    </div>
+    <div class="reel">
+      <button id="play" type="button" aria-pressed="false"></button>
+      <input id="when" type="range" min="0" max="33" step="1" value="6">
+    </div>
+    <figcaption>
+      <p class="drunk" id="drunk"></p>
+      <ul class="key">
+        <li class="k-water"><span lang="ar">ماء واقف</span><span lang="en">standing water</span></li>
+        <li class="k-plant"><span lang="ar">زرع</span><span lang="en">plants</span></li>
+        <li class="k-soil"><span lang="ar">أرض مكشوفة وقرى ومدن</span><span lang="en">bare soil, villages, cities</span></li>
+      </ul>
+      <p><span lang="ar">حقل الأرز هو الوحيد في الصيف الذي يقف فيه الماء أسابيع. من هنا يُعرف. البقع الزرقاء الثابتة شرق الدلتا وشمالها مزارع سمك.</span><span lang="en">In summer only rice stands in water for weeks. That is how it is known. The patches in the north and east that stay blue are fish farms.</span></p>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="count" aria-labelledby="count-title">
+  <h2 id="count-title"><span lang="ar">المزروع والمصرّح به</span><span lang="en">Grown, and licensed</span></h2>
+  <p id="count-say"></p>
+  <div class="bars" id="bars"></div>
+  <p class="small"><span lang="ar">الخط الرفيع هو المدى الذي يقع فيه الرقم الحقيقي على الأرجح. المصرّح به من قرار وزارة الموارد المائية والري رقم ٣٢ لسنة ٢٠٢٦، وهو لا يشمل ٢٠٠ ألف فدان لتجارب الأرز الجاف و١٥٠ ألفًا على مياه مالحة نسبيًا، لم يُعلن مكانها.</span><span lang="en">The thin line is the range in which the true figure most likely lies. The licence is the Ministry of Water Resources and Irrigation’s decree 32 of 2026. It leaves out 200,000 feddans for trials of dry rice and 150,000 on saltier water, whose places were not announced.</span></p>
+</section>
+
+<section id="water" class="deep" aria-labelledby="water-title">
+  <h2 id="water-title"><span lang="ar">الماء الذي يُفقد فعلًا</span><span lang="en">The water that is really gone</span></h2>
+  <p id="water-say"></p>
+  <div class="feddan" id="feddan" role="img"></div>
+  <p id="spared-say"></p>
+</section>
+
+<section id="next" aria-labelledby="next-title">
+  <img class="band" src="images/dome.webp" width="1500" height="1040" loading="lazy" alt="Inside the Nilometer’s dome: vines painted in gold over dark blue above a ring of turquoise windows">
+  <h2 id="next-title"><span lang="ar">أين نزرعه الموسم القادم؟</span><span lang="en">Where should it go next season?</span></h2>
+  <p><span lang="ar">نفس المساحة المصرّح بها لكل محافظة، موزّعة بحيث ترتاح الأرض التي زُرعت أرزًا، ويُغسل حزام الملح في الشمال، ولا تُفتح ترعة من أجل حقول متناثرة. ولأن أحدًا لا يعرف بالضبط كم يضيع من مياه الصرف وكم يُعاد استخدامه، حُسبت الخطة على تسعة احتمالات، واختيرت التي لا تخسر كثيرًا في أي منها.</span><span lang="en">The same licensed area for every governorate, placed so that land that grew rice rests, the salt belt in the north is washed, and no canal opens for a few scattered fields. Nobody knows exactly how much drainage is lost and how much is used again, so the plan was weighed in nine possible worlds, and the one kept is the one that never loses much in any of them.</span></p>
+  <figure class="lattice">
+    <div class="views" role="group" aria-label="Map">
+      <button type="button" data-view="grown" aria-pressed="true"><span lang="ar">زُرع في ٢٠٢٦</span><span lang="en">Grown in 2026</span></button>
+      <button type="button" data-view="next" aria-pressed="false"><span lang="ar">المقترح ٢٠٢٧</span><span lang="en">Proposed for 2027</span></button>
+    </div>
+    <canvas id="lattice" role="img" aria-label="Map of the Delta by the square kilometre: the larger the diamond, the more rice"></canvas>
+    <figcaption id="lattice-say" aria-live="polite"></figcaption>
+  </figure>
+  <div class="table"><table id="ways"></table></div>
+  <p class="small"><span lang="ar">هذا اقتراح مبني على افتراضات مكتوبة عن الملح والصرف، وليس خريطة رسمية. الوزارة وحدها تحدد أين يُزرع الأرز.</span><span lang="en">This is a proposal built on stated assumptions about salt and drainage, not an official map. Only the ministry decides where rice is grown.</span></p>
+</section>
+
+<section id="week" aria-labelledby="week-title">
+  <h2 id="week-title"><span lang="ar">نشرة هذا الأسبوع</span><span lang="en">This week’s bulletin</span></h2>
+  <p id="week-say"></p>
+  <form class="ask" id="ask">
+    <label><span lang="ar">المحافظة</span><span lang="en">Governorate</span><select id="where"></select></label>
+    <label><span lang="ar">الزرع يغطي من الأرض</span><span lang="en">Plants cover</span><output id="cover-say" for="cover"></output><input id="cover" type="range" min="0" max="100" step="5" value="60"></label>
+  </form>
+  <p class="answer" id="answer" aria-live="polite"></p>
+  <p class="small"><span lang="ar">هذا ما يتبخر من الحقل. زد عليه ما يتسرب وما يضيع في الطريق. وهو تقدير لا يغني عن مهندس الري.</span><span lang="en">This is what leaves the field for the air. Add what seeps and what is lost on the way. It is an estimate and does not replace the irrigation engineer.</span></p>
+</section>
+
+<section id="trust" aria-labelledby="trust-title">
+  <h2 id="trust-title"><span lang="ar">إلى أي حد نصدّقه؟</span><span lang="en">How far to trust it</span></h2>
+  <div class="checks">
+    <div id="check-eye"></div>
+    <div id="check-water"></div>
+    <div>
+      <h3><span lang="ar">ما لا تعرضه الصفحة</span><span lang="en">What the page does not show</span></h3>
+      <p><span lang="ar">أصغر ما تراه هنا كيلومتر مربع. القياس يرى الحقل الواحد، لكن نشره كان سيدلّ على فلاحين زرعوا دون تصريح، وليس هذا غرضه.</span><span lang="en">The smallest thing you see here is a square kilometre. The measurement does see single fields, but showing them would point at farmers who planted without a licence, and that is not what it is for.</span></p>
+    </div>
+  </div>
+  <figure class="gate">
+    <img src="images/gate.webp" width="960" height="543" loading="lazy" alt="The gate of the Rice Research and Training Center at Sakha, Kafr El Sheikh">
+    <figcaption><span lang="ar">مركز البحوث والتدريب في الأرز بسخا، كفر الشيخ. قياسات محطة سخا على حقول الأرز هي التي ضُبط عليها حساب الماء.</span><span lang="en">The Rice Research and Training Center at Sakha, Kafr El Sheikh. The water here is tied to what Sakha’s station measured in its own rice.</span></figcaption>
+  </figure>
+</section>
+</main>
+
+<footer>
+  <img src="images/down.webp" width="1200" height="900" loading="lazy" alt="Looking down into the Nilometer’s stone well, where the column catches the light">
+  <div>
+    <h2><span lang="ar">من أين جاءت الأرقام</span><span lang="en">Where the numbers come from</span></h2>
+    <ul>
+      <li><span lang="ar">الصور: القمر الصناعي الأوروبي سنتينل-٢، ٣٨٤ صورة من ١ مايو إلى ١٧ أكتوبر ٢٠٢٦ (بيانات كوبرنيكوس المعدّلة ٢٠٢٦).</span><span lang="en">Pictures: Europe’s Sentinel-2, from 1 May to 17 October 2026. Contains modified Copernicus Sentinel data 2026.</span></li>
+      <li><span lang="ar">الطقس: مشروع POWER في ناسا، مضبوطًا على محطة سخا.</span><span lang="en">Weather: NASA’s POWER project, tied to the station at Sakha.</span></li>
+      <li><span lang="ar">الارتفاعات: كوبرنيكوس. الحدود: Overture Maps وOpenStreetMap.</span><span lang="en">Heights: Copernicus. Borders: Overture Maps and OpenStreetMap.</span></li>
+      <li><a href="https://github.com/Mustafa-elsherif/nileplan-egypt/blob/main/docs/METHOD.md"><span lang="ar">الطريقة كاملة، وحدودها، والأبحاث التي بُنيت عليها</span><span lang="en">The whole method, its limits, and the research it stands on</span></a></li>
+    </ul>
+    <h3><span lang="ar">الصور الفوتوغرافية</span><span lang="en">Photographs</span></h3>
+    <p class="small" lang="en" dir="ltr">Well: <a href="https://commons.wikimedia.org/wiki/File:Cairo_Roda_Nilometer_panorama.jpg">Willyman</a>, CC BY-SA 3.0. Dome: <a href="https://commons.wikimedia.org/wiki/File:Nilometer_at_Rawda_Island,_World_Heritage_Day,_Cairo_06.jpg">Hassan Hamdy wahidy</a>, public domain. Well from above: <a href="https://commons.wikimedia.org/wiki/File:Nilometer_Rhoda_Island_Cairo_Egypt_(2).jpg">Radosław Botev</a>, CC BY 3.0 PL. Sakha: <a href="https://commons.wikimedia.org/wiki/File:Rice_Research_and_Training_Center-KFS.JPG">Faris El-Gwely</a>, CC BY-SA 3.0. All from Wikimedia Commons, cropped and made smaller.</p>
+    <p class="small"><span lang="ar">بناه مصطفى الشريف. الكود برخصة MIT.</span><span lang="en">Built by Mustafa ElSherif. Code under the MIT licence.</span></p>
+  </div>
+</footer>
+<noscript><p>This page draws its numbers and maps with JavaScript. The same results are in docs/METHOD.md.</p></noscript>
+<script src="data.js"></script>
+<script src="bulletins/latest.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

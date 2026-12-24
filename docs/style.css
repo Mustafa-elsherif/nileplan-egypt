@@ -1,0 +1,188 @@
+@font-face { font-family: Qahiri; src: url(fonts/qahiri.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Kufam; font-weight: 400 900; src: url(fonts/kufam.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Amiri; src: url(fonts/amiri.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Amiri; font-weight: 700; src: url(fonts/amiri-bold.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Faculty Glyphic"; src: url(fonts/faculty-glyphic.woff2) format("woff2"); font-display: swap; }
+
+:root {
+  --deep: #0d262e;
+  --shade: #143842;
+  --bone: #f0e6d1;
+  --dust: #b9b39d;
+  --gold: #d9a640;
+  --glass: #62cbd6;
+  --plant: #6fb566;
+  --soil: #ceb890;
+  --pond: #1c7e96;
+  --level: 0;
+  --down: 0;
+  font-size: 106.25%;
+}
+* { box-sizing: border-box; }
+html { background: var(--deep); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--bone); font: 400 1.22rem/1.85 Amiri, "Faculty Glyphic", serif; }
+html[lang="en"] body { font: 400 1.03rem/1.68 "Faculty Glyphic", sans-serif; }
+html[lang="ar"] [lang="en"]:not(html), html[lang="en"] [lang="ar"] { display: none; }
+html[lang="ar"] .small[lang="en"] { display: block; }
+a { color: var(--glass); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--glass); outline-offset: 3px; }
+.skip { position: fixed; inset-block-start: -5rem; inset-inline-start: 1rem; z-index: 9; background: var(--gold); color: var(--deep); padding: .4rem 1rem; }
+.skip:focus { inset-block-start: 1rem; }
+[lang="en"] { font-family: "Faculty Glyphic", sans-serif; }
+h1, h2, h3, .mark, .three dd, .date { font-family: Kufam, Amiri, sans-serif; font-weight: 700; line-height: 1.32; }
+html[lang="en"] :is(h1, h2, h3, .mark, .three dd, .date) { font-family: "Faculty Glyphic", sans-serif; font-weight: 400; letter-spacing: -.01em; line-height: 1.12; }
+h1 { margin: 0; font-size: clamp(2.7rem, 9.2vw, 5.9rem); font-weight: 800; color: var(--gold); text-wrap: balance; }
+html[lang="en"] h1 { font-size: clamp(2.7rem, 7.4vw, 5.4rem); }
+h2 { margin: 0 0 1rem; font-size: clamp(1.65rem, 3.9vw, 2.55rem); color: var(--gold); text-wrap: balance; }
+html[lang="en"] h2 { font-size: clamp(1.75rem, 4.1vw, 2.7rem); }
+h3 { margin: 0 0 .5rem; font-size: 1.25rem; color: var(--glass); }
+html[lang="en"] h3 { font-size: 1.25rem; }
+p { margin: 0 0 1.1rem; max-width: 38em; text-wrap: pretty; }
+.small { font-size: .84em; color: var(--dust); line-height: 1.7; }
+button, select, input { font: inherit; color: inherit; }
+
+/* The well: from the painted dome down to the water */
+.well { position: relative; height: 88svh; overflow: hidden; background: #0a1c22; }
+.well img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.well::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(13 38 46 / 0) 45%, var(--deep) 97%); }
+.well .water, .marks { display: none; }
+.lintel { position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.25rem; background: linear-gradient(rgb(10 28 34 / .82), rgb(10 28 34 / 0)); }
+.mark { color: var(--bone); font-size: 1.35rem; text-decoration: none; }
+html[lang="en"] .mark { font-size: 1.4rem; }
+nav { display: flex; align-items: center; gap: 1rem; }
+nav a { color: var(--bone); }
+nav button { min-height: 2.75rem; padding: 0 .95rem; background: rgb(10 28 34 / .7); border: 1px solid var(--gold); cursor: pointer; font-family: "Faculty Glyphic", Amiri, sans-serif; font-size: 1rem; }
+
+main { padding-inline: 1.25rem; }
+section { padding-block: 3.6rem; background: url(images/frieze.svg) repeat-x 50% 0 / 54px auto; }
+.surface { position: relative; z-index: 2; margin-block-start: -30svh; padding-block: 0 3rem; background: none; }
+.carved { overflow: hidden; margin: 0 0 1.1rem; padding: .35rem 0; border-block: 1px solid rgb(217 166 64 / .45); color: rgb(217 166 64 / .8); font: 400 1.75rem/1.5 Qahiri, serif; white-space: nowrap; }
+.lead { margin-block-start: .6rem; font-size: 1.14em; }
+.three { display: grid; gap: 1.4rem; margin: 2.2rem 0 0; }
+.three div { display: grid; align-content: start; padding-inline-start: 1.1rem; border-inline-start: 3px solid var(--gold); }
+.three dt { order: 2; color: var(--dust); line-height: 1.55; }
+.three dd { margin: 0; font-size: 2.05rem; line-height: 1.4; color: var(--bone); }
+html[lang="en"] .three dd { font-size: 2.35rem; }
+
+/* The season */
+.film figure { margin: 0 -1.25rem; }
+.screen { position: relative; aspect-ratio: 1000 / 648; background: var(--deep); overflow: hidden; }
+.screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.date { position: absolute; inset-block-start: .2rem; inset-inline-start: 1.25rem; margin: 0; font-size: 1.15rem; line-height: 1.6; color: var(--bone); }
+.reel { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.25rem; direction: ltr; background: var(--shade); }
+#play { flex: none; width: 3rem; height: 3rem; border: 0; background: var(--gold); color: var(--deep); cursor: pointer; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); position: relative; }
+#play::before { content: ""; position: absolute; inset: 34% 30% 34% 40%; background: var(--deep); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+#play[aria-pressed="true"]::before { inset: 35% 37%; clip-path: polygon(0 0, 33% 0, 33% 100%, 66% 100%, 66% 0, 100% 0, 100% 100%, 0 100%); }
+input[type="range"] { flex: 1; width: 100%; height: 2.75rem; margin: 0; background: none; accent-color: var(--gold); cursor: pointer; }
+.film figcaption { padding: 1rem 1.25rem 0; }
+.drunk { margin-block-end: .6rem; font-size: 1.12em; }
+.drunk b, .answer b { color: var(--glass); font-weight: 700; }
+html[lang="en"] b { font-weight: 400; }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.key li::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-inline-end: .5em; transform: rotate(45deg); background: currentColor; }
+.k-water::before { color: var(--pond); } .k-plant::before { color: #2a6c38; } .k-soil::before { color: var(--soil); }
+
+/* Grown against licensed */
+.bars { display: grid; gap: .5rem; margin: 1.6rem 0 1.4rem; }
+.bar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .8rem; line-height: 1.4; }
+.bar .track { grid-row: 2; grid-column: 1 / -1; }
+.bar .track { position: relative; height: 1.5rem; background: linear-gradient(var(--shade), var(--shade)) 0 50% / 100% 1px no-repeat; }
+.bar .fill { position: absolute; inset-block: .22rem; inset-inline-start: 0; background: var(--gold); }
+.bar .range { position: absolute; inset-block-start: 50%; height: 2px; margin-block-start: -1px; background: var(--bone); }
+.bar .licence { position: absolute; inset-block-start: 50%; width: .82rem; height: .82rem; margin: -.41rem; margin-inline-start: -.41rem; background: var(--glass); outline: 2px solid var(--deep); transform: rotate(45deg); }
+.bar .times { font-variant-numeric: tabular-nums; }
+.bars .legend { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; margin: 0 0 .5rem; padding: 0; list-style: none; color: var(--dust); }
+.bars .legend i { display: inline-block; width: 1.5em; height: .7em; margin-inline-end: .5em; background: var(--gold); }
+.bars .legend i.d { width: .7em; background: var(--glass); transform: rotate(45deg); }
+
+/* One feddan's water */
+.feddan { margin: 1.8rem 0 1.6rem; }
+.pour { display: grid; gap: 3px; height: 21rem; max-width: 34rem; }
+.pour div { display: flex; align-items: center; gap: 1rem; padding: .3rem 1.1rem; color: var(--deep); line-height: 1.35; overflow: hidden; }
+.pour b { flex: none; min-width: 3.1em; font-size: 1.45em; font-weight: 700; }
+.pour .same { background: #8fa88a; } .pour .more { background: var(--gold); } .pour .seep { background: var(--glass); }
+
+/* Next season */
+#next { padding-block-start: 0; background: none; }
+.band { display: block; width: calc(100% + 2.5rem); height: clamp(14rem, 34vw, 24rem); margin: 0 -1.25rem 2rem; object-fit: cover; object-position: 50% 40%; }
+.lattice { margin: 1.8rem -1.25rem 1.6rem; }
+.lattice canvas { display: block; width: 100%; aspect-ratio: 250 / 162; touch-action: pan-y; }
+.lattice figcaption { min-height: 3.6em; padding: .7rem 1.25rem 0; }
+.views { display: flex; padding-inline: 1.25rem; margin-block-end: .6rem; }
+.views button { flex: 0 1 auto; min-height: 2.9rem; padding: 0 1.15rem; border: 1px solid var(--gold); background: none; cursor: pointer; }
+.views button + button { border-inline-start: 0; }
+.views button[aria-pressed="true"] { background: var(--gold); color: var(--deep); }
+.table { overflow-x: auto; margin-block: 0 1.4rem; }
+table { border-collapse: collapse; min-width: 100%; font-variant-numeric: tabular-nums; }
+caption { text-align: start; color: var(--dust); padding-block-end: .6rem; }
+th, td { padding: .55rem .9rem .55rem 0; text-align: start; vertical-align: top; border-block-end: 1px solid #2a4c55; font-weight: 400; line-height: 1.45; }
+[dir="rtl"] :is(th, td) { padding: .55rem 0 .55rem .9rem; }
+thead th { color: var(--dust); }
+tbody tr.ours { color: var(--gold); }
+@media (max-width: 43.99rem) {
+  .table :is(table, caption, tbody, tr, th, td) { display: block; }
+  .table thead { display: none; }
+  .table tr { padding-block: .8rem; border-block-end: 1px solid #2a4c55; }
+  .table :is(th, td) { padding: .1rem 0; border: 0; }
+  .table th { font-size: 1.12em; }
+  .table td { display: flex; justify-content: space-between; gap: 1rem; }
+  .table td span { white-space: nowrap; }
+  .table td::before { content: attr(data-label); color: var(--dust); }
+}
+
+/* This week */
+.ask { display: grid; gap: 1rem 2rem; margin-block: 1.4rem; max-width: 34rem; }
+.ask label { display: grid; gap: .3rem; }
+.ask select { min-height: 3rem; padding-inline: .8rem; background: var(--shade); border: 1px solid var(--gold); border-radius: 0; }
+.ask output { color: var(--glass); }
+.answer { font-size: 1.35em; line-height: 1.6; }
+
+.checks { display: grid; gap: 2rem; margin-block: 1.6rem 2.4rem; }
+.checks p { margin: 0; }
+.gate { margin: 0; }
+.gate img { display: block; width: 100%; height: auto; }
+.gate figcaption { padding-block-start: .6rem; color: var(--dust); font-size: .88em; line-height: 1.6; }
+
+footer { padding: 0 1.25rem 4rem; }
+footer img { display: block; width: calc(100% + 2.5rem); height: auto; margin: 0 -1.25rem 2.4rem; }
+footer ul { padding-inline-start: 1.1rem; }
+footer li { margin-block-end: .5rem; }
+footer li::marker { color: var(--gold); content: "◆  "; font-size: .6em; }
+footer h3 { margin-block-start: 1.6rem; }
+noscript { display: block; padding: 2rem 1.25rem; }
+
+@media (min-width: 44rem) {
+  .three { grid-template-columns: 1.2fr 1fr 1fr; }
+  .three dd { font-size: 1.72rem; }
+  .bar { grid-template-columns: 5.6em minmax(0, 1fr) 5.2em; }
+  html[lang="en"] .bar { grid-template-columns: 7em minmax(0, 1fr) 3.4em; }
+  .bar .track { grid-row: auto; grid-column: auto; }
+  .ask { grid-template-columns: 1fr 1.4fr; }
+}
+
+@media (min-width: 60rem) {
+  body { --well: 32vw; }
+  .well { position: fixed; inset-block: 0; inset-inline-end: 0; width: var(--well); height: auto; z-index: 1; }
+  .well img { height: 210vh; object-position: 50% 50%; transform: translateY(calc(var(--down) * -110vh)); }
+  .well::after { background: linear-gradient(to left, rgb(13 38 46 / 0) 72%, var(--deep)); }
+  html[dir="rtl"] .well::after { background: linear-gradient(to right, rgb(13 38 46 / 0) 72%, var(--deep)); }
+  .well .water { display: block; position: absolute; inset-inline: 0; inset-block-end: 0; height: calc(var(--level) * 78%); background: linear-gradient(rgb(98 203 214 / .5), rgb(20 86 104 / .72) 30%, rgb(10 48 60 / .88)); border-block-start: 2px solid #bdeef2; transition: height .5s ease-out; }
+  .marks { display: block; position: absolute; inset-block: 22% 0; inset-inline-end: 0; margin: 0; padding: 0; width: 5.5rem; list-style: none; z-index: 2; color: var(--bone); font: 400 1.25rem/1 "Faculty Glyphic", Amiri, sans-serif; }
+  .marks li { position: absolute; inset-inline-end: 0; display: flex; flex-direction: row-reverse; align-items: center; gap: .5rem; transform: translateY(50%); text-shadow: 0 0 6px #04141a, 0 0 2px #04141a; }
+  .marks li::before { content: ""; width: 1.7rem; height: 2px; background: var(--bone); }
+  .marks li.half::before { width: .9rem; }
+  .lintel { position: absolute; inset-inline-end: var(--well); padding: 1.6rem 3.4rem; background: none; }
+  main, footer { margin-inline-end: var(--well); padding-inline: 3.4rem; }
+  .surface { margin: 0; min-height: 100vh; display: grid; align-content: center; padding-block: 7rem 3rem; }
+  .film figure, .lattice { margin-inline: -3.4rem; }
+  .date, .reel, .film figcaption, .lattice figcaption, .views { padding-inline: 3.4rem; }
+  .date { inset-inline-start: 0; }
+  .band, footer img { width: calc(100% + 6.8rem); margin-inline: -3.4rem; }
+  .checks { grid-template-columns: repeat(3, 1fr); }
+  footer img { height: 28rem; object-fit: cover; object-position: 50% 70%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .well img { transform: none !important; height: 100% !important; }
+  .well .water { transition: none !important; }
+}
