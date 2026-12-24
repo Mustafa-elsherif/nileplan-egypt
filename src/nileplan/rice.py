@@ -14,8 +14,11 @@ from .sky import GREEN, WET
 
 FLOOD = (2, 17)  # periods when fields may be under water: 11 May to 24 July
 PEAK = (14, 28)  # periods when a summer crop is at its greenest: 10 July to 17 September
-CROP = 0.45  # EVI2 that a field must reach at its greenest
-OTHER, MAYBE, SURE, BARE = 0, 1, 2, 3
+CROP = 0.45  # EVI2 that a good field reaches at its greenest
+SPARSE = 0.30  # and that even a poor one does
+OTHER, MAYBE, SURE, THIN, NEVER = 0, 1, 2, 3, 4
+STRATA = 5
+HOPE = -0.08  # a square never came nearer than this to being wetter than green: not rice
 
 
 @njit(parallel=True, cache=True)
@@ -54,10 +57,11 @@ def signs(green: np.ndarray, wet: np.ndarray):
 
 
 def strata(most, times, peak) -> np.ndarray:
-    """Four kinds of square: surely rice by the flood sign, surely another crop, a crop that the
-    sign cannot settle, and not a summer crop."""
+    """Five kinds of square: surely rice by the flood sign, surely another crop, a crop that the
+    sign cannot settle, thin growth that may be a poor field, and nothing that could be one."""
     out = np.full(most.shape, MAYBE, np.uint8)
-    out[most <= -0.08] = OTHER
+    out[most <= HOPE] = OTHER
     out[(most > 0.15) & (times >= 2)] = SURE
-    out[peak < CROP] = BARE
+    out[peak < CROP] = THIN
+    out[peak < SPARSE] = NEVER
     return out

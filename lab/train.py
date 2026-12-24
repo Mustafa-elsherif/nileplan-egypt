@@ -110,11 +110,11 @@ def main(zones: str, lab: str) -> None:
     green = np.load(root / "data/2026/green.npy", mmap_mode="r")
     wet = np.load(root / "data/2026/wet.npy", mmap_mode="r")
     kinds = rice.strata(*rice.signs(green, wet))
-    kinds[np.load(zones, mmap_mode="r") == 0] = rice.BARE
+    kinds[np.load(zones, mmap_mode="r") == 0] = rice.NEVER
     with open(Path(lab) / "points.csv") as f:
         for p in csv.DictReader(f):
             r, c = int(p["row"]), int(p["col"])
-            kinds[max(r - 10, 0) : r + 11, max(c - 10, 0) : c + 11] = rice.BARE
+            kinds[max(r - 10, 0) : r + 11, max(c - 10, 0) : c + 11] = rice.NEVER
     rng = np.random.default_rng(SEED)
     rows, cols, y = [], [], []
     for kind, answer in ((rice.SURE, 1), (rice.OTHER, 0)):

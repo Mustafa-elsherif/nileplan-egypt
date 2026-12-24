@@ -1,7 +1,8 @@
 """Draw random squares to be read by eye, and one sheet of pictures for every ten.
 
-The squares come from four strata of the flood sign, more from the kind the sign cannot settle.
-The sheets do not say which stratum a square came from, so the reader cannot lean on it.
+The squares come from the strata of the flood sign, more from the kind the sign cannot settle. A
+second, smaller draw comes from the thinly grown squares alone. The sheets do not say which stratum
+a square came from, so the reader cannot lean on it.
 
     python lab/draw_points.py ZONES.npy OUT_FOLDER
 """
@@ -19,19 +20,21 @@ from pyproj import Transformer
 from nileplan import rice, sky
 from nileplan.grid import CRS, DELTA
 
-WANT = {rice.SURE: 60, rice.MAYBE: 160, rice.OTHER: 60, rice.BARE: 20}
+FIRST = {rice.SURE: 60, rice.MAYBE: 160, rice.OTHER: 60, rice.THIN: 20}  # thin or never green
+SECOND = {rice.THIN: 40}
 SHOWN = [2, 5, 7, 9, 11, 13, 15, 18, 22, 26]  # the periods drawn as pictures
 AROUND, CHIP, CURVE, PER = 10, 104, 380, 10
 
 
-def draw(strata: np.ndarray, inside: np.ndarray, seed: int = 2027) -> list[tuple]:
-    """Random squares of each stratum, shuffled: row, column, stratum, size of the stratum."""
+def draw(strata: np.ndarray, inside: np.ndarray, want: dict[int, int], seed: int) -> list[tuple]:
+    """Random squares of each stratum, shuffled: row, column, stratum."""
     rng = np.random.default_rng(seed)
     out = []
-    for kind, n in WANT.items():
+    for kind, n in want.items():
         at = np.flatnonzero((inside & (strata == kind)).ravel())
         for i in rng.choice(at, n, replace=False):
-            out.append((int(i) // DELTA.width, int(i) % DELTA.width, kind, len(at)))
+            r, c = int(i) // DELTA.width, int(i) % DELTA.width
+            out.append((r, c, int(strata[r, c])))
     return [out[i] for i in rng.permutation(len(out))]
 
 
@@ -97,14 +100,18 @@ def main(zones: str, out: str) -> None:
     green = np.load(folder / "green.npy", mmap_mode="r")
     wet = np.load(folder / "wet.npy", mmap_mode="r")
     kinds = rice.strata(*rice.signs(green, wet))
-    rows = draw(kinds, np.load(zones) > 0)
+    inside = np.load(zones) > 0
+    rows = [
+        (r, c, int(kinds[r, c]))
+        for r, c, _ in draw(np.minimum(kinds, rice.THIN), inside, FIRST, 2027)
+    ] + draw(kinds, inside, SECOND, 2028)
     to = Transformer.from_crs(CRS, 4326, always_xy=True)
     with open(Path(out) / "points.csv", "w", newline="") as f:
         table = csv.writer(f)
-        table.writerow(["id", "row", "col", "lon", "lat", "stratum", "stratum_squares"])
-        for i, (r, c, kind, size) in enumerate(rows, 1):
+        table.writerow(["id", "row", "col", "lon", "lat", "stratum"])
+        for i, (r, c, kind) in enumerate(rows, 1):
             lon, lat = to.transform(*DELTA.centre(r, c))
-            table.writerow([i, r, c, round(lon, 5), round(lat, 5), kind, size])
+            table.writerow([i, r, c, round(lon, 5), round(lat, 5), kind])
     sheets(rows, green, wet, Path(out) / "sheets")
 
 
