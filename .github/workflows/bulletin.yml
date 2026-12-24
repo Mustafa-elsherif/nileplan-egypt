@@ -1,0 +1,42 @@
+# The project's own deployment: every Monday it reads the newest pictures and weather of the Delta,
+# writes the week's bulletin and publishes it on the page.
+name: bulletin
+on:
+  schedule:
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bulletin
+  cancel-in-progress: false
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # to add the bulletin, and nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[sky]"
+      - name: Read the Delta
+        env:
+          GDAL_DISABLE_READDIR_ON_OPEN: EMPTY_DIR
+        run: nileplan bulletin --to docs/bulletins
+      - name: Publish the week
+        run: |
+          git add docs/bulletins
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          if git diff --cached --name-only | grep -qv '^docs/bulletins/'; then echo "unexpected files"; exit 1; fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "docs(bulletin): the week of $(date -u +%F)"
+          git push
+      - name: Show it
+        run: cat "docs/bulletins/$(date -u +%F).md" >> "$GITHUB_STEP_SUMMARY"
