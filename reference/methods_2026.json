@@ -1,0 +1,16 @@
+{
+ "hard_squares": 160,
+ "right": {
+  "rule": 0.7562,
+  "network": 0.8313,
+  "trees": 0.8562
+ },
+ "trees_minus_network": [
+  -0.025,
+  0.075
+ ],
+ "own_lessons_held_out": {
+  "whole season": 0.9989,
+  "flood hidden": 0.9632
+ }
+}
