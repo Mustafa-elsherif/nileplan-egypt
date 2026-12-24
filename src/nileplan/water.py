@@ -139,45 +139,56 @@ def by_period(weather: Weather, year: int, grid: Grid = DELTA) -> np.ndarray:
     return (FIELD * daily.sum(1)).astype(np.float32)
 
 
+@njit(cache=True)
+def _uses(green, rice, et0, out):
+    """Fill `out` with what one square drinks in each period, mm. False if it was hardly seen."""
+    periods = len(green)
+    seen = np.flatnonzero(green > 0)
+    if len(seen) < 5:
+        return False
+    curve = np.interp(
+        np.arange(periods), seen, (green[seen].astype(np.float64) - 1) / 254 * GREEN[1] + GREEN[0]
+    )
+    top = 8 + np.argmax(curve[8:28])
+    planted = dry = periods
+    if rice:
+        planted = np.argmin(curve[:top])
+        dry = top
+        while dry < periods and curve[dry] > 0.6 * curve[top]:
+            dry += 1
+        dry -= 2  # fields are drained about ten days before the harvest
+    full = RICE if rice else OTHER
+    for k in range(periods):
+        cover = min(max((curve[k] - SOIL) / (FULL - SOIL), 0.0), 1.0)
+        ground = POND if planted <= k < dry else DAMP
+        out[k] = (cover * full + (1 - cover) * ground) * et0[k]
+    return True
+
+
 @njit(parallel=True, cache=True)
-def _drunk(green, wet, kind, et0, first_row):
+def _drunk(green, kind, et0, first_row):
     periods, height, width = green.shape
-    out = np.zeros((height, width), np.float32)
+    total = np.zeros((height, width), np.float32)
     for r in prange(height):
-        g = np.zeros(periods, np.float32)
-        at = np.zeros(periods, np.int64)
+        use = np.zeros(periods)
         for c in range(width):
-            if kind[r, c] == 0:
-                continue
-            n = 0
-            for k in range(periods):
-                if green[k, r, c] > 0:
-                    g[n] = (green[k, r, c] - 1) / 254 * GREEN[1] + GREEN[0]
-                    at[n] = k
-                    n += 1
-            if n < 5:
-                continue
-            curve = np.interp(np.arange(periods), at[:n], g[:n])
-            top = 8 + np.argmax(curve[8:28])
-            planted, dry = periods, periods
-            if kind[r, c] == 2:
-                planted = np.argmin(curve[:top])
-                dry = top
-                while dry < periods and curve[dry] > 0.6 * curve[top]:
-                    dry += 1
-                dry -= 2  # fields are drained about ten days before the harvest
-            full = RICE if kind[r, c] == 2 else OTHER
-            total = 0.0
-            cell_r, cell_c = (first_row + r) // CELL, c // CELL
-            for k in range(periods):
-                cover = min(max((curve[k] - SOIL) / (FULL - SOIL), 0), 1)
-                ground = POND if planted <= k < dry else DAMP
-                total += (cover * full + (1 - cover) * ground) * et0[k, cell_r, cell_c]
-            out[r, c] = total
-    return out
+            if kind[r, c]:
+                cell = et0[:, (first_row + r) // CELL, c // CELL]
+                if _uses(green[:, r, c].copy(), kind[r, c] == 2, cell, use):
+                    total[r, c] = use.sum()
+    return total
 
 
-def drunk(green, wet, kind, et0, first_row: int = 0) -> np.ndarray:
+def drunk(green: np.ndarray, kind: np.ndarray, et0: np.ndarray, first_row: int = 0) -> np.ndarray:
     """What each square drank over the season, mm. `kind` is 2 for rice, 1 for another summer
     crop, 0 for anything else; the rows may be a strip that begins at `first_row`."""
-    return _drunk(green, wet, kind, et0, first_row)
+    return _drunk(green, kind, et0, first_row)
+
+
+def through_season(curves: np.ndarray, rice: np.ndarray, et0: np.ndarray) -> np.ndarray:
+    """For squares given one a line, what each drank in each period, mm. `et0` has a line for
+    each square too."""
+    out = np.zeros(curves.shape)
+    for i in range(len(curves)):
+        _uses(curves[i], bool(rice[i]), et0[i].astype(np.float64), out[i])
+    return out
