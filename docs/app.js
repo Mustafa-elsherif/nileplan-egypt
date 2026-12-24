@@ -288,8 +288,8 @@
     write();
     lattice();
   });
-  $("play").addEventListener("click", () => (playing ? stop() : play()));
-  $("when").addEventListener("input", (e) => { stop(); show(Number(e.target.value)); });
+  $("play").addEventListener("click", () => { seen.disconnect(); if (playing) stop(); else play(); });
+  $("when").addEventListener("input", (e) => { seen.disconnect(); stop(); show(Number(e.target.value)); });
   $("where").addEventListener("change", thirst);
   $("cover").addEventListener("input", thirst);
   $("ask").addEventListener("submit", (e) => e.preventDefault());
@@ -305,7 +305,7 @@
     root.style.setProperty("--down", far > 0 ? Math.min(scrollY / far, 1).toFixed(4) : 0);
   }
   addEventListener("scroll", () => { if (!asked) { asked = true; requestAnimationFrame(sink); } }, { passive: true });
-  /* The film plays once by itself, when it first comes into view */
+  /* The film plays once by itself when it first comes into view, unless someone has touched it */
   const seen = new IntersectionObserver((all) => {
     if (all.some((e) => e.isIntersecting)) { seen.disconnect(); if (!calm.matches && !playing) { show(0); play(); } }
   }, { threshold: 0.6 });
