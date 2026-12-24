@@ -1,0 +1,10 @@
+# Sakha Agricultural Research Station, Kafr El-Sheikh, 31.07 N 30.95 E, mean of the 2012 and 2013 seasons.
+# Reference evapotranspiration by Penman-Monteith from the station's own instruments, and rice
+# evapotranspiration measured in small lysimeters under three varieties, mm a day.
+# Moursi and Abdelkhalek (2015), Alexandria Science Exchange Journal 36(2), 131-140, tables 1 and 4.
+# https://asejaiqjsae.journals.ekb.eg/article_2859.html
+month,et0_station,rice_giza178,rice_sakha102,rice_sakha104
+7,6.2,7.9,8.1,7.8
+8,5.5,6.7,6.7,7.0
+9,4.5,5.8,5.5,5.6
+10,3.4,3.9,3.7,3.8
