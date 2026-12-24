@@ -126,6 +126,7 @@ def write(today: dt.date, folder: Path, cache: Path) -> dict:
     text = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
     (folder / f"{today}.json").write_text(text)
     (folder / "latest.json").write_text(text)
+    (folder / "latest.js").write_text(f"window.BULLETIN = {text.rstrip()};\n")  # for the page
     (folder / f"{today}.md").write_text(page(out))
     return out
 
