@@ -102,6 +102,21 @@ def weather_now(today: dt.date, folder: Path) -> tuple[dt.date, dt.date, dict[st
     return last - dt.timedelta(6), last, out
 
 
+def check(b: dict) -> None:
+    """Refuse a bulletin that no weather in the Delta could make true. It is published without
+    anyone reading it first."""
+    if not b["pictures"]:
+        raise ValueError("no clear picture in the last days")
+    for code, p in b["parts"].items():
+        if not 0.3 < p["reference"] < 12:
+            raise ValueError(f"{code}: a reference of {p['reference']} mm a day")
+        if not 0 <= p.get("cover", 0) <= 1 or not 0 <= p.get("water", 0) <= 1:
+            raise ValueError(f"{code}: a share outside 0 to 1")
+    behind = dt.date.fromisoformat(b["date"]) - dt.date.fromisoformat(b["weather"][1])
+    if behind > dt.timedelta(12):
+        raise ValueError(f"the weather is {behind.days} days old")
+
+
 def write(today: dt.date, folder: Path, cache: Path) -> dict:
     """Make the bulletin of the day and keep it as data and as text."""
     pictures = latest(today)
@@ -122,6 +137,7 @@ def write(today: dt.date, folder: Path, cache: Path) -> dict:
             for p in DELTA_PARTS
         },
     }
+    check(out)
     folder.mkdir(parents=True, exist_ok=True)
     text = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
     (folder / f"{today}.json").write_text(text)
