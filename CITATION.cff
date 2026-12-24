@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use NilePlan, please cite it as below, and cite Copernicus and NASA POWER for the data.
+title: "NilePlan: rice area, crop water and next season's plan for the Nile Delta"
+type: software
+authors:
+  - family-names: ElSherif
+    given-names: Mustafa
+repository-code: https://github.com/Mustafa-elsherif/nileplan-egypt
+license: MIT
+version: 0.1.0
+date-released: "2026-12-24"
+keywords: [Nile Delta, rice, evapotranspiration, Sentinel-2, area estimation, robust optimization]
