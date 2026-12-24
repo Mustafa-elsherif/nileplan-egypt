@@ -1,0 +1,18 @@
+name: What I saw on the ground · اللي شفته على الأرض
+description: A square kilometre you know, and how much of it was rice. This is worth more than any satellite.
+labels: [ground check]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not name a farmer or a field. · من فضلك ما تكتبش اسم فلاح ولا مكان حقل بعينه."
+  - type: input
+    id: where
+    attributes: { label: "Village or canal, and governorate · القرية أو الترعة والمحافظة" }
+    validations: { required: true }
+  - type: input
+    id: share
+    attributes: { label: "About how much of the land was rice in summer 2026 · قد إيه من الأرض كان أرز في صيف ٢٠٢٦" }
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes: { label: "Planting and harvest dates, and what else grew · مواعيد الزراعة والحصاد والمحاصيل التانية" }
