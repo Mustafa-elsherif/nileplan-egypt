@@ -103,10 +103,23 @@ def text() -> str:
     return f"window.NILE = {out};\n"
 
 
+def close(a, b) -> bool:
+    """The same, but for the last digits that another machine may round otherwise."""
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(close(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(map(close, a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return abs(a - b) <= max(0.002 * abs(a), 0.11)
+    return a == b
+
+
 def main() -> int:
     path = ROOT / "docs/data.js"
     if "--check" in sys.argv:
-        same = path.read_text() == text()
+        same = close(
+            *(json.loads(t[len("window.NILE = ") : -2]) for t in (path.read_text(), text()))
+        )
         print("the page says what the numbers say" if same else "docs/data.js is out of date")
         return 0 if same else 1
     path.write_text(text())
