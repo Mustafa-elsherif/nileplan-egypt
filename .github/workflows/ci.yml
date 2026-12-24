@@ -1,0 +1,65 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ".[dev,mcp,sky]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+      - name: The package answers by itself, away from the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          nileplan rice "كفر الشيخ" | grep -q '"licensed_feddans": 189800'
+          nileplan thirst Gharbia --cover 0.6 | grep -q m3_per_feddan_a_week
+          nileplan next | grep -q '"rice_feddans": 724200'
+
+  numbers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - name: Work out the page's numbers again from the measured season
+        run: python lab/page.py --check
+      - name: And the tables of the method
+        run: python lab/tables.py --check
+
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install playwright==1.66.1 # it drives the Chrome that the runner already has
+      - run: BROWSER_CHANNEL=chrome python tests/browser_smoke.py
