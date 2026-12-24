@@ -17,8 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.optimize import Bounds, LinearConstraint, milp
-from scipy.sparse import csr_matrix, hstack
+from scipy.optimize import linprog
+from scipy.sparse import csr_matrix, hstack, vstack
 
 from .grid import FEDDAN
 from .measure import Cells
@@ -28,7 +28,7 @@ BLOCK = 5  # kilometres along one side of the block that a turn of water serves
 WORTH = 0.25  # part of a block's fields that must be rice for its turn to be worth opening
 WASH = 1 / 3  # part of the salt belt's fields in rice each season
 UNWASHED = 8_000.0  # m3 charged for each feddan short of that, so it goes short only if it must
-TIME, SHOW = 300, False  # seconds for one solution, and whether to print the solver's progress
+CUTS = (0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9)  # of the rice that makes a block worth opening
 SCALE = 1e6  # costs are solved in millions of m3
 SEEP = 420.0  # mm that seep through a rice field in a season; Sakha's lysimeters, 385 to 457
 USUAL = 100.0  # mm that seep under another summer crop
@@ -142,64 +142,86 @@ def quotas(here: Land) -> dict[int, float]:
     return out
 
 
-def _wide(m, size: int) -> csr_matrix:
-    """The same rows with empty columns added for the unknowns they do not touch."""
-    return hstack([m, csr_matrix((m.shape[0], size - m.shape[1]))], format="csr")
-
-
 def _diag(v: np.ndarray) -> csr_matrix:
     return csr_matrix((v, (np.arange(len(v)), np.arange(len(v)))))
 
 
-def _solve(here: Land, prices, best=None, free=False, gap=1e-3, whole=True):
-    """The cheapest plan for one price per cell, or the least regret over several.
+@dataclass(frozen=True)
+class Found:
+    rice: np.ndarray | None  # feddans in each cell
+    cost: float  # or regret, millions of m3
+    pull: np.ndarray | None  # how the cost changes as each block's door opens
 
-    Unknowns: rice in each cell, whether each block is open, how far each cell of the salt belt
-    falls short of its washing, and the regret. Unless `whole`, a block may be half open: no real
-    plan costs less than that one, so it is a floor to measure others against."""
-    n, b = len(here.fields), here.blocks
-    belt = np.flatnonzero(here.salt)
-    m = len(belt)
-    size = n + b + m + 1
-    most, need = room(here), wash(here)[belt]
-    goal = quotas(here)
-    own = csr_matrix((np.ones(n), (here.block, np.arange(n))), (b, n))
-    cap = own @ most
-    enough = WORTH * np.minimum(own @ here.fields, cap)
-    want = np.array(list(goal.values()))
-    parts = csr_matrix(np.stack([(here.part == i).astype(float) for i in goal]))
-    if free:
-        parts, want = csr_matrix(np.ones((1, n))), want.sum(keepdims=True)
-    washed = csr_matrix((np.ones(m), (np.arange(m), belt)), (m, n))
-    short = np.full(m, UNWASHED / SCALE)
-    limits = [
-        LinearConstraint(_wide(hstack([own, -_diag(cap)]), size), -np.inf, 0),
-        LinearConstraint(_wide(hstack([own, -_diag(enough)]), size), 0, np.inf),
-        LinearConstraint(_wide(parts, size), want, want),
-        LinearConstraint(
-            _wide(hstack([washed, csr_matrix((m, b)), _diag(np.ones(m))]), size), need, np.inf
-        ),
-    ]
-    target = np.zeros(size)
-    if best is None:
-        target[:n] = prices
-        target[n + b : n + b + m] = short
-    else:
-        w = len(prices)
-        lines = [csr_matrix(prices), csr_matrix((w, b)), csr_matrix(np.tile(short, (w, 1)))]
-        lines.append(csr_matrix(-np.ones((w, 1))))
-        limits.append(LinearConstraint(hstack(lines, format="csr"), -np.inf, best))
-        target[-1] = 1
-    done = milp(
-        target,
-        constraints=limits,
-        integrality=np.r_[np.zeros(n), np.full(b, whole), np.zeros(m + 1)],
-        bounds=Bounds(0, np.r_[most, np.ones(b), need, np.inf]),
-        options={"mip_rel_gap": gap, "time_limit": TIME, "disp": SHOW},
-    )
-    if done.x is None:
-        raise RuntimeError(done.message)
-    return done.x[:n], float(done.fun)
+
+@dataclass
+class Shape:
+    """The rules of a plan as rows of a linear programme. Unknowns: rice in each cell, how far
+    each block is open, how far each cell of the salt belt falls short of its washing, and the
+    regret."""
+
+    here: Land
+    free: bool = False  # True lets the licensed area move between governorates
+
+    def __post_init__(self):
+        here = self.here
+        n, b = len(here.fields), here.blocks
+        belt = np.flatnonzero(here.salt)
+        m = len(belt)
+        self.n, self.b, self.m, self.size = n, b, m, n + b + m + 1
+        self.most, self.need = room(here), wash(here)[belt]
+        self.own = csr_matrix((np.ones(n), (here.block, np.arange(n))), (b, n))
+        cap = self.own @ self.most
+        self.enough = WORTH * np.minimum(self.own @ here.fields, cap)
+        goal = quotas(here)
+        want = np.array(list(goal.values()))
+        parts = csr_matrix(np.stack([(here.part == i).astype(float) for i in goal]))
+        if self.free:
+            parts, want = csr_matrix(np.ones((1, n))), want.sum(keepdims=True)
+        washed = csr_matrix((np.ones(m), (np.arange(m), belt)), (m, n))
+        self.below = [
+            (self._wide([self.own, -_diag(cap)]), np.zeros(b)),
+            (self._wide([-self.own, _diag(self.enough)]), np.zeros(b)),
+            (self._wide([-washed, csr_matrix((m, b)), -_diag(np.ones(m))]), -self.need),
+        ]
+        self.equal = self._wide([parts]), want
+
+    def _wide(self, pieces: list) -> csr_matrix:
+        row = hstack(pieces)
+        return hstack([row, csr_matrix((row.shape[0], self.size - row.shape[1]))], format="csr")
+
+    def solve(self, prices, best=None, doors: np.ndarray | None = None) -> Found:
+        """The cheapest plan for one price per cell, or, given what each world costs at `best`,
+        the least regret over several. `doors` says which blocks are open; without it they may
+        be half open."""
+        n, b, m = self.n, self.b, self.m
+        short = np.full(m, UNWASHED / SCALE)
+        below = list(self.below)
+        target = np.zeros(self.size)
+        if best is None:
+            target[:n], target[n + b : n + b + m] = prices, short
+        else:
+            w = len(prices)
+            line = [csr_matrix(prices), csr_matrix((w, b)), csr_matrix(np.tile(short, (w, 1)))]
+            line.append(csr_matrix(-np.ones((w, 1))))
+            below.append((hstack(line, format="csr"), best))
+            target[-1] = 1
+        low = np.zeros(self.size)
+        high = np.r_[self.most, np.ones(b), self.need, np.inf]
+        if doors is not None:
+            low[n : n + b] = high[n : n + b] = doors
+        done = linprog(
+            target,
+            A_ub=vstack([a for a, _ in below], format="csr"),
+            b_ub=np.concatenate([v for _, v in below]),
+            A_eq=self.equal[0],
+            b_eq=self.equal[1],
+            bounds=np.c_[low, high],
+            method="highs",
+        )
+        if done.x is None:
+            return Found(None, np.inf, None)
+        pull = (done.lower.marginals + done.upper.marginals)[n : n + b]
+        return Found(done.x[:n], float(done.fun), pull)
 
 
 def bill(here: Land, plan: np.ndarray, world: World) -> float:
@@ -208,21 +230,53 @@ def bill(here: Land, plan: np.ndarray, world: World) -> float:
     return float(cost(here, world) @ plan + UNWASHED * short) / SCALE
 
 
-def best_for(here: Land, world: World, free: bool = False) -> np.ndarray:
-    """The plan one would choose if this world were known to be true."""
-    return _solve(here, cost(here, world) / SCALE, free=free)[0]
-
-
 def floor(here: Land, world: World, free: bool = False) -> float:
-    """What no plan can cost less than in this world, millions of m3."""
-    return _solve(here, cost(here, world) / SCALE, free=free, whole=False)[1]
+    """What no plan can cost less than in this world: blocks may be half open here, which no
+    real plan can do."""
+    return Shape(here, free).solve(cost(here, world) / SCALE).cost
 
 
-def steady(here: Land, worlds=WORLDS, free: bool = False) -> tuple[np.ndarray, float]:
-    """The plan whose largest regret over the worlds is smallest, and that regret."""
+@dataclass(frozen=True)
+class Steady:
+    rice: np.ndarray  # feddans in each cell
+    regret: float  # the most it can lose in any of the worlds, millions of m3
+    bound: float  # no plan can promise less than this
+
+
+def steady(here: Land, worlds=WORLDS, free: bool = False, rounds: int = 60) -> Steady:
+    """The plan whose largest regret over the worlds is smallest.
+
+    With half-open blocks the answer comes in a second and is a bound for every real plan. Its
+    blocks are then opened or closed for good at a few cuts, and the best of these is improved:
+    the solver tells which doors it would rather have the other way, those are turned together,
+    and the change is kept if it helps and halved if it does not."""
+    shape = Shape(here, free)
     prices = np.stack([cost(here, w) for w in worlds]) / SCALE
-    least = np.array([floor(here, w, free) for w in worlds])
-    return _solve(here, prices, least, free)
+    least = np.array([shape.solve(p).cost for p in prices])
+    loose = shape.solve(prices, least)
+    share = (shape.own @ loose.rice) / np.maximum(shape.enough, 1e-9)
+    doors, best = None, Found(None, np.inf, None)
+    for cut in CUTS:
+        now = shape.solve(prices, least, (share >= cut).astype(float))
+        if now.cost < best.cost:
+            doors, best = (share >= cut).astype(float), now
+    many = 32
+    for _ in range(rounds):
+        gain = np.where(doors > 0, best.pull, -best.pull)
+        turn = np.argsort(-gain)[:many]
+        turn = turn[gain[turn] > 1e-9]
+        if not len(turn):
+            break
+        other = doors.copy()
+        other[turn] = 1 - other[turn]
+        now = shape.solve(prices, least, other)
+        if now.cost < best.cost - 1e-6:
+            doors, best = other, now
+        elif many > 1:
+            many //= 2
+        else:
+            break
+    return Steady(best.rice, best.cost, loose.cost)
 
 
 def same_pattern(here: Land) -> np.ndarray:
