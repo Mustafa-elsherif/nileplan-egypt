@@ -51,7 +51,7 @@ def unpack(b: np.ndarray, scale: tuple[float, float]) -> np.ndarray:
 
 
 def _post(body: dict) -> dict:
-    ask = urllib.request.Request(
+    ask = urllib.request.Request(  # noqa: S310 - fixed https
         f"{STAC}/search", json.dumps(body).encode(), {"Content-Type": "application/json"}
     )
     with urllib.request.urlopen(ask, timeout=60) as reply:  # noqa: S310 - fixed https
