@@ -75,6 +75,7 @@ def main() -> None:
     blocks = tall.reshape(rows, CELL, cols, CELL).swapaxes(1, 2).reshape(rows, cols, -1)
     low = np.nanpercentile(blocks, 20, axis=2)
     water = open_water(tall, green, wet)
+    np.save(root / "data/open_water.npy", water)
     far = cv2.distanceTransform((~water).astype(np.uint8), cv2.DIST_L2, 5) * STEP / 1000
     far = far.reshape(rows, CELL, cols, CELL).mean((1, 3))
     np.savez_compressed(
