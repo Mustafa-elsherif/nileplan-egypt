@@ -23,7 +23,7 @@ import numpy as np
 from .grid import DELTA, STEP, Grid
 
 STAC = "https://earth-search.aws.element84.com/v1"
-TILES = ("36RTV", "36RUV", "36RVV", "36RTU", "36RUU", "36STA", "36SUA")
+TILES = ("36RTV", "36RUV", "36RVV", "36RTU", "36RUU", "36RVU", "36STA", "36SUA")
 PERIODS, DAYS = 34, 5
 CLEAR = (2, 4, 5, 6, 7)  # classes of the scene classification: dark, plants, soil, water, unsure
 CLOUD = (3, 8, 9, 10)  # shadow, cloud, thin cloud
