@@ -23,6 +23,7 @@ import numpy as np
 from .grid import DELTA, STEP, Grid
 
 STAC = "https://earth-search.aws.element84.com/v1"
+STORE = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/"  # nothing is read from anywhere else
 TILES = ("36RTV", "36RUV", "36RVV", "36RTU", "36RUU", "36RVU", "36STA", "36SUA")
 PERIODS, DAYS = 34, 5
 CLEAR = (2, 4, 5, 6, 7)  # classes of the scene classification: dark, plants, soil, water, unsure
@@ -118,7 +119,11 @@ def bands(item: str) -> dict[str, str]:
     url = f"{STAC}/collections/sentinel-2-l2a/items/{item}"
     with urllib.request.urlopen(url, timeout=60) as reply:  # noqa: S310 - fixed https
         d = json.load(reply)
-    return {b: d["assets"][b]["href"] for b in ("red", "nir08", "swir16", "scl")}
+    links = {b: d["assets"][b]["href"] for b in ("red", "nir08", "swir16", "scl")}
+    for link in links.values():
+        if not link.startswith(STORE):
+            raise ValueError(f"{item} is not where the pictures are kept: {link}")
+    return links
 
 
 def _zero(red: np.ndarray) -> float:
@@ -145,14 +150,14 @@ def _read(url: str, grid: Grid) -> tuple[np.ndarray, tuple]:
 def signs(red, nir, swir, kind, margin: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """How green and how wet each square is, and whether it was clearly seen. `margin` squares
     around a cloud are not trusted either."""
-    import cv2
-
     if not (red > 0).any():
         empty = np.zeros(kind.shape, np.float32)
         return empty, empty, np.zeros(kind.shape, bool)
     zero = _zero(red)
     seen = np.isin(kind, CLEAR)
     if margin:
+        import cv2
+
         cloud = np.isin(kind, CLOUD).astype(np.uint8)
         size = 2 * margin + 1
         seen &= cv2.dilate(cloud, np.ones((size, size), np.uint8)) == 0

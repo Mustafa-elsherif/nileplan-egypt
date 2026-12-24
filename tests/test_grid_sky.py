@@ -63,3 +63,19 @@ def test_one_whole_clear_picture_is_enough():
 def test_the_season_runs_from_may_to_october():
     assert sky.first_day(2026, 0) == dt.date(2026, 5, 1)
     assert sky.first_day(2026, sky.PERIODS) == dt.date(2026, 10, 18)
+
+
+def test_pictures_come_from_one_store_only(monkeypatch):
+    import io
+    import json
+
+    item = {
+        "assets": {
+            b: {"href": "https://example.org/x.tif"} for b in ("red", "nir08", "swir16", "scl")
+        }
+    }
+    monkeypatch.setattr(
+        sky.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(json.dumps(item).encode())
+    )
+    with pytest.raises(ValueError, match="not where the pictures are kept"):
+        sky.bands("S2A_36RTV_20260502_0_L2A")
