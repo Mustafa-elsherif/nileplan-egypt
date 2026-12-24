@@ -59,8 +59,12 @@ def _post(body: dict) -> dict:
 
 
 def scenes(year: int) -> list[dict]:
-    """Every picture of these tiles in the season, with how much of it is cloud or missing."""
-    first, last = start(year), start(year) + dt.timedelta(PERIODS * DAYS - 1)
+    """Every picture of the season."""
+    return search(start(year), start(year) + dt.timedelta(PERIODS * DAYS - 1))
+
+
+def search(first: dt.date, last: dt.date) -> list[dict]:
+    """Every picture of these tiles between two days, with how much of it is cloud or missing."""
     body = {
         "collections": ["sentinel-2-l2a"],
         "bbox": [29.8, 30.2, 32.6, 31.75],
@@ -110,7 +114,7 @@ def choose(found: list[dict], year: int) -> dict[str, dict[str, list[str]]]:
     return out
 
 
-def _bands(item: str) -> dict[str, str]:
+def bands(item: str) -> dict[str, str]:
     url = f"{STAC}/collections/sentinel-2-l2a/items/{item}"
     with urllib.request.urlopen(url, timeout=60) as reply:  # noqa: S310 - fixed https
         d = json.load(reply)
@@ -138,27 +142,34 @@ def _read(url: str, grid: Grid) -> tuple[np.ndarray, tuple]:
         return f.read(1, window=window, out_shape=(h, w)), (rows, cols)
 
 
-def look(item: str, grid: Grid = DELTA) -> tuple[np.ndarray, np.ndarray, tuple]:
-    """How green and how wet each square was in one picture, as bytes, and where they belong."""
+def signs(red, nir, swir, kind, margin: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """How green and how wet each square is, and whether it was clearly seen. `margin` squares
+    around a cloud are not trusted either."""
     import cv2
 
-    links = _bands(item)
+    if not (red > 0).any():
+        empty = np.zeros(kind.shape, np.float32)
+        return empty, empty, np.zeros(kind.shape, bool)
+    zero = _zero(red)
+    seen = np.isin(kind, CLEAR)
+    if margin:
+        cloud = np.isin(kind, CLOUD).astype(np.uint8)
+        size = 2 * margin + 1
+        seen &= cv2.dilate(cloud, np.ones((size, size), np.uint8)) == 0
+    red, nir, swir = ((b.astype(np.float32) - zero) / 10_000 for b in (red, nir, swir))
+    seen &= (red > 0) & (nir > 0) & (swir > 0)
+    green = 2.5 * (nir - red) / (nir + 2.4 * red + 1)
+    wet = (nir - swir) / np.maximum(nir + swir, 1e-6)
+    return green, wet, seen
+
+
+def look(item: str, grid: Grid = DELTA) -> tuple[np.ndarray, np.ndarray, tuple]:
+    """How green and how wet each square was in one picture, as bytes, and where they belong."""
+    links = bands(item)
     with ThreadPoolExecutor(4) as pool:
         got = dict(zip(links, pool.map(lambda u: _read(u, grid), links.values()), strict=True))
     kind, where = got["scl"]
-    if not (got["red"][0] > 0).any():
-        empty = np.zeros(kind.shape, np.uint8)
-        return empty, empty, where
-    zero = _zero(got["red"][0])
-    red, nir, swir = (
-        (got[b][0].astype(np.float32) - zero) / 10_000 for b in ("red", "nir08", "swir16")
-    )
-    cloud = np.isin(kind, CLOUD).astype(np.uint8)
-    size = 2 * MARGIN + 1
-    cloud = cv2.dilate(cloud, np.ones((size, size), np.uint8))
-    seen = np.isin(kind, CLEAR) & (cloud == 0) & (red > 0) & (nir > 0) & (swir > 0)
-    green = 2.5 * (nir - red) / (nir + 2.4 * red + 1)
-    wet = (nir - swir) / (nir + swir + 1e-6)
+    green, wet, seen = signs(*(got[b][0] for b in ("red", "nir08", "swir16")), kind, MARGIN)
     green, wet = pack(green, GREEN), pack(wet, WET)
     green[~seen] = wet[~seen] = 0
     return green, wet, where
