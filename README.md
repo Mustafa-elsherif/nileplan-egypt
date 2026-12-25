@@ -22,6 +22,10 @@ depends on.
 
 ## What is in it
 
+![How it works. 34 views: The whole Delta, every five days, every 20 metres. Flood sign: Rice stands in water when nothing else does. Small network: 2,881 numbers that know rice by its season. 340 squares: Read by eye, to correct the total and give it a range. Plan: Which fields to license next, weighed in nine worlds.](docs/diagrams/how-it-works.webp)
+
+![Rice in the Delta, summer 2026. Thousand feddans. The range is 1,310 to 1,540.](docs/diagrams/results.webp)
+
 * **A season of satellite pictures**, 34 views of 100 million squares, read in under an hour on two cores.
   Five-day views, because with ten-day views one watering looks like a flood.
 * **A small network (2,881 numbers)** that knows rice by its whole season. Nobody labelled its lessons: they are
